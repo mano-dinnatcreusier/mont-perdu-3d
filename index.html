@@ -77,7 +77,7 @@ footer{background:var(--paper);padding:10px max(16px,2vw) 8px}
     <button id="all">Vue d'ensemble</button>
     <button id="snd" aria-pressed="false">Vent</button></div>
   </div>
-  <p class="note">Bivouacs : tente autorisée à Góriz seulement, sur réservation. Les autres emplacements sont là pour comprendre le terrain ou en cas d'urgence. Notes estimées d'après le relief, sans la neige du jour. Horaires de marche estimés, altitudes lues sur un relief légèrement lissé. Neige et glace dessinées, pas mesurées : ni navigation, ni évaluation du risque d'avalanche. Relief et photo aérienne © IGN España (CC BY 4.0), sentiers © contributeurs OpenStreetMap (ODbL).</p>
+  <p class="note">Triangles : emplacements de tente, colorés selon le danger d'avalanche. Tente autorisée à Góriz seulement, sur réservation. Les autres emplacements sont là pour comprendre le terrain ou en cas d'urgence. Notes estimées d'après le relief, sans la neige du jour. Horaires de marche estimés, altitudes lues sur un relief légèrement lissé. Neige et glace dessinées, pas mesurées : ni navigation, ni évaluation du risque d'avalanche. Relief et photo aérienne © IGN España (CC BY 4.0), sentiers © contributeurs OpenStreetMap (ODbL).</p>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -235,6 +235,7 @@ function profile(){svgW=$('svg').clientWidth;svgH=$('svg').clientHeight;const X=
  for(let k=0;k<n;k++){const u=k/n*100,v=(k+1)/n*100,p=at(idx(u)),q=at(idx(v)),night=u>=UA&&v<=UN+.3;s+=`<path fill="${night?'#23283a':kol(steep(p[0],p[2]))}" d="M${X(u)-.3} ${svgH-18}V${py2(p[1])}L${X(v)+.3} ${py2(q[1])}V${svgH-18}z"/>`}
  const tx=[[0,'start','Pradera'],[uOf(L[1]),'middle','Cola de Caballo'],[(UA+UN)/2,'middle','Nuit à Góriz'],[uOf(L[2]),'middle','Lago Helado'],[100,'end','Sommet']];
  s+=tx.filter((t,i)=>svgW>620||i!==1&&i!==3).map(t=>`<text x="${X(t[0])}" y="${svgH-3}" text-anchor="${t[1]}">${t[2]}</text>`).join('');
+ if(showB)s+=T.bivouacs.map(b=>{const u=uOf(nearest(b.p)),x=clamp(X(b.n==='Góriz'?47:u),8,svgW-8),y=py2(at(idx(u))[1])-5;return`<path d="M${x} ${y-13}l8 13h-16z" fill="${dgc[b.avalanche]}" stroke="#15161a" stroke-width="1.3" stroke-linejoin="round"/>`}).join('');
  $('svg').innerHTML=s+'<line id="cur" y1="0" stroke="#e3261b" stroke-width="2"/><circle id="dot" r="6" fill="#e3261b" stroke="#fff" stroke-width="2"/>';head()}
 function head(){const c=$('cur');if(!c)return;const x=u/100*svgW,y=py2(at(idx(u))[1]);c.setAttribute('x1',x);c.setAttribute('x2',x);c.setAttribute('y2',svgH-18);$('dot').setAttribute('cx',x);$('dot').setAttribute('cy',y)}
 
@@ -257,7 +258,7 @@ $('hour').oninput=e=>{hourMan=+e.target.value;auto=false;$('auto').setAttribute(
 $('auto').onclick=()=>{auto=!auto;if(!auto)hourMan=+$('hour').value;$('auto').setAttribute('aria-pressed',auto)};
 $('slopes').onclick=()=>{const v=tm.uniforms.showSlope.value=1-tm.uniforms.showSlope.value;$('slopes').setAttribute('aria-pressed',!!v);$('key').hidden=!v};
 $('esc').onclick=()=>{leave();setPlay(false);u=uOf(iE+8);oy=op=0;zm=.8};
-$('biv').onclick=()=>{showB=!showB;$('biv').setAttribute('aria-pressed',showB)};
+$('biv').onclick=()=>{showB=!showB;$('biv').setAttribute('aria-pressed',showB);profile()};
 $('all').onclick=()=>{setPlay(false);hero=true;oy=op=0;zm=1.5;$('stats').className='';$('me').hidden=true};
 let ac=null,wg=null;$('snd').onclick=()=>{if(!ac){ac=new AudioContext;const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let q=0;for(let i=0;i<d.length;i++){q=q*.97+(Math.random()*2-1)*.08;d[i]=q}const s=ac.createBufferSource();s.buffer=b;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=1.1;const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.11;lg.gain.value=230;l.connect(lg).connect(f.frequency);wg=ac.createGain();wg.gain.value=0;s.connect(f).connect(wg).connect(ac.destination);s.start();l.start();wg.on=false}wg.on=!wg.on;ac.resume();$('snd').setAttribute('aria-pressed',wg.on)};
 const sc=$('scene'),ptr=new Map;let pinch=0;
