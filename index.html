@@ -73,7 +73,7 @@ footer{background:var(--paper);padding:10px max(16px,2vw) 8px}
     <button id="all">Vue d'ensemble</button>
     <button id="snd" aria-pressed="false">Vent</button></div>
   </div>
-  <p class="note">Horaires de marche estimés, altitudes lues sur un relief légèrement lissé. Neige dessinée, pas mesurée : ni navigation, ni évaluation du risque d'avalanche. Relief et photo aérienne © IGN España (CC BY 4.0), sentiers © contributeurs OpenStreetMap (ODbL).</p>
+  <p class="note">Horaires de marche estimés, altitudes lues sur un relief légèrement lissé. Neige et glace dessinées, pas mesurées : ni navigation, ni évaluation du risque d'avalanche. Relief et photo aérienne © IGN España (CC BY 4.0), sentiers © contributeurs OpenStreetMap (ODbL).</p>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -126,7 +126,7 @@ const TV=`varying vec3 P;varying vec2 U;void main(){P=position;U=uv;gl_Position=
 const TF=COMMON+`
 varying vec3 P;varying vec2 U;uniform sampler2D relief,mask,shade;uniform vec3 lamp;uniform float lampI,showSlope,snowLine;
 void main(){
-  vec3 t=texture2D(relief,U).rgb;vec2 ms=texture2D(mask,U).rg;float sh=texture2D(shade,U).r;
+  vec3 t=texture2D(relief,U).rgb;vec3 ms=texture2D(mask,U).rgb;float ice=smoothstep(.3,.6,ms.b);float sh=texture2D(shade,U).r;
   vec3 n;n.xz=t.rg*2.-1.;n.xz*=1.12;n.y=sqrt(max(.02,1.-dot(n.xz,n.xz)));vec3 gn=normalize(n);
   float dist=length(cameraPosition-P),slope=degrees(acos(clamp(gn.y,0.,1.)));
   vec2 m=P.xz*1000.;float near=1.-smoothstep(.6,3.5,dist);
@@ -141,7 +141,9 @@ void main(){
   float bare=(1.-smoothstep(1250.,1650.,h+(nz-.5)*350.))*.65;sc=mix(sc,vec3(.3,.27,.19),bare);
   vec3 col=mix(sc,rc,rock);
   float tree=ms.r*smoothstep(.12,.55,noise(m/7.)+.28);col=mix(col,mix(vec3(.028,.05,.035),vec3(.42,.47,.5),.22*noise(m/5.)+.05),tree*.94);
-  float snow=(1.-rock)*(1.-tree)*(1.-bare);
+  float cr=smoothstep(.035,.0,abs(noise(m/16.)-.5))*.5+smoothstep(.03,.0,abs(noise(m/7.+9.)-.5))*.3;
+  col=mix(col,mix(vec3(.16,.42,.56),vec3(.72,.84,.9),clamp(smoothstep(.55,.8,noise(m/22.+3.))*.7+cr,0.,1.)),ice);n=normalize(mix(n,vec3(0,1,0),ice*.9));
+  float snow=(1.-rock)*(1.-tree)*(1.-bare)*(1.-ice);
   vec3 rd=normalize(P-cameraPosition);float d=dayF(),low=1.-smoothstep(.0,.3,sun.y);
   float nl=max(dot(n,sun),0.);nl=mix(nl,pow(nl,.8),snow);
   vec3 amb=mix(vec3(.02,.028,.055),vec3(.24,.36,.6),d)*(.35+.65*n.y);
@@ -150,8 +152,8 @@ void main(){
   float ml=max(dot(n,moon),0.)*moonI*(1.-d);L+=vec3(.17,.215,.31)*ml*(sun.y<-.06?sh:1.);
   vec3 lv=lamp-P;float ld=length(lv);L+=vec3(1.7,1.15,.6)*lampI*exp(-ld*ld*160.)*(.45+.55*max(dot(n,lv/max(ld,.001)),0.));
   vec3 c=col*L;
-  vec3 hv=normalize(sun-rd);float gl=step(.985,hash(floor(m*1.4)))*pow(max(dot(n,hv),0.),24.);c+=sunCol()*gl*snow*sh*near*.8;
-  if(showSlope>.5){vec3 k=slope<35.?vec3(.95,.75,.05):slope<40.?vec3(.95,.33,.03):slope<45.?vec3(.82,.05,.03):vec3(.34,.08,.55);c=mix(c,k*(.35+.65*clamp(dot(L,vec3(.33)),.15,1.3)),step(30.,slope)*.72);}
+  vec3 hv=normalize(sun-rd);float gl=step(.985,hash(floor(m*1.4)))*pow(max(dot(n,hv),0.),24.);c+=sunCol()*gl*snow*sh*near*.8;c+=sky(reflect(rd,vec3(0,1,0)))*ice*.22;
+  if(showSlope>.5){vec3 k=slope<35.?vec3(.95,.75,.05):slope<40.?vec3(.95,.33,.03):slope<45.?vec3(.82,.05,.03):vec3(.34,.08,.55);c=mix(c,k*(.35+.65*clamp(dot(L,vec3(.33)),.15,1.3)),step(30.,slope)*.72*(1.-ice));}
   vec3 rh=normalize(vec3(rd.x,max(rd.y,.015),rd.z));vec3 sk=sky(rh);
   c=mix(c,sk,1.-exp(-dist*dist*.0032-dist*.012));
   vec2 ed=min(U,1.-U)*vec2(${SX},${SZ});float ef=smoothstep(.03,.85,min(ed.x,ed.y)+(noise(m/420.)-.5)*.3);c=mix(sky(vec3(rd.x,max(rd.y,.0),rd.z)),c,ef);
