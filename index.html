@@ -32,6 +32,9 @@ button.go:hover{background:#c21c12}
 .lab{position:absolute;left:0;top:0;color:#fff;font-weight:600;font-size:14px;line-height:1.1;white-space:nowrap;text-align:center;text-shadow:0 0 5px #000,0 1px 3px #000;pointer-events:none;will-change:transform}
 .lab i{display:block;width:1px;height:20px;background:#fff;margin:3px auto 0}
 .lab small{font-size:13px;font-weight:500}
+#labs .biv{font-size:13px;text-shadow:none;color:#15161a;z-index:1}
+.biv>span{display:block;background:#fff;border-radius:4px;padding:3px 7px 4px;box-shadow:0 1px 6px #0007}.biv b{display:block}.biv em{font-style:normal;font-weight:600;padding:0 4px;border-radius:3px}
+.biv i{height:12px;margin-top:0}
 #me{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--red);border:3px solid #fff;pointer-events:none;box-shadow:0 1px 6px #0008}
 #key{position:absolute;right:max(16px,2vw);bottom:18px;display:flex;font-size:13px;font-weight:600}
 #key[hidden]{display:none}
@@ -50,7 +53,7 @@ footer{background:var(--paper);padding:10px max(16px,2vw) 8px}
 .time output{font-variant-numeric:tabular-nums;width:92px}
 .time input{flex:1;height:44px;accent-color:var(--red)}
 .note{margin:6px 0 0;font-size:13px;line-height:1.35;color:#55555c}
-@media(max-width:640px){.time{flex:1 1 200px}.time output{width:72px}.note{font-size:13px}#cap strong{font-size:27px}#key{bottom:auto;top:46%;flex-direction:column}.row button{padding:0 10px;font-size:15px}#intro p{font-size:16px}#cap{font-size:15px}}
+.note{overflow-y:auto}@media(max-width:640px){.note{max-height:72px}.time{flex:1 1 200px}.time output{width:72px}.note{font-size:13px}#cap strong{font-size:27px}#key{bottom:auto;top:46%;flex-direction:column}.row button{padding:0 10px;font-size:15px}#intro p{font-size:16px}#cap{font-size:15px}}
 @media(max-height:560px){.note{display:none}#prof{height:62px}}
 </style></head><body>
 <main id="scene">
@@ -69,11 +72,12 @@ footer{background:var(--paper);padding:10px max(16px,2vw) 8px}
     <div class="time"><label for="hour">Heure</label><output id="hout" for="hour"></output><input type="range" id="hour" min="0" max="24" step="0.05" value="9"></div>
     <div class="scroll"><button id="auto" aria-pressed="true">Heure du film</button>
     <button id="slopes" aria-pressed="false">Pentes</button>
+    <button id="biv" aria-pressed="true">Bivouacs</button>
     <button id="esc">Escupidera</button>
     <button id="all">Vue d'ensemble</button>
     <button id="snd" aria-pressed="false">Vent</button></div>
   </div>
-  <p class="note">Horaires de marche estimés, altitudes lues sur un relief légèrement lissé. Neige et glace dessinées, pas mesurées : ni navigation, ni évaluation du risque d'avalanche. Relief et photo aérienne © IGN España (CC BY 4.0), sentiers © contributeurs OpenStreetMap (ODbL).</p>
+  <p class="note">Bivouacs : tente autorisée à Góriz seulement, sur réservation. Les autres emplacements sont là pour comprendre le terrain ou en cas d'urgence. Notes estimées d'après le relief, sans la neige du jour. Horaires de marche estimés, altitudes lues sur un relief légèrement lissé. Neige et glace dessinées, pas mesurées : ni navigation, ni évaluation du risque d'avalanche. Relief et photo aérienne © IGN España (CC BY 4.0), sentiers © contributeurs OpenStreetMap (ODbL).</p>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -220,6 +224,10 @@ const fl=new THREE.Points(fg,fm);fl.frustumCulled=false;fl.renderOrder=5;S.add(f
 // noms
 const labs=T.noms.map(n=>{const e=document.createElement('div');e.className='lab';e.textContent=n.n;const s=document.createElement('small');s.textContent=' '+n.alt.toLocaleString('fr-FR')+' m';e.append(s,document.createElement('i'));$('labs').append(e);return{e,p:[n.p[0],alt(...n.p)+.012,n.p[1]],main:n.n==='Mont Perdu'||n.n==='Refuge de Góriz'}});
 
+// bivouacs notés : confort et danger d'avalanche sur 5
+const dgc=['','#cfe8c9','#cfe8c9','#f5d92b','#f79a2b','#e3261b'];let showB=true;
+for(const b of T.bivouacs){const e=document.createElement('div');e.className='lab biv';const s=document.createElement('span'),t=document.createElement('b'),d=document.createElement('em');t.textContent=b.n+' · '+b.alt.toLocaleString('fr-FR')+' m'+(b.n==='Góriz'?', autorisé':'');d.textContent='avalanche '+b.avalanche+'/5';d.style.background=dgc[b.avalanche];if(b.avalanche>4)d.style.color='#fff';s.append(t,'confort '+b.confort+'/5 ',d);e.append(s,document.createElement('i'));$('labs').append(e);labs.push({e,p:[b.p[0],alt(...b.p)+.008,b.p[1]],biv:true})}
+
 /* ---------- profil ---------- */
 const kol=s=>s<30?'#c9ccd1':s<35?'#f5d92b':s<40?'#f79a2b':s<45?'#ec3b2e':'#a04fc4';
 let svgW=0,svgH=0;const zMin=1.2,zMax=3.4,py2=y=>svgH-18-(y-zMin)/(zMax-zMin)*(svgH-36);
@@ -249,6 +257,7 @@ $('hour').oninput=e=>{hourMan=+e.target.value;auto=false;$('auto').setAttribute(
 $('auto').onclick=()=>{auto=!auto;if(!auto)hourMan=+$('hour').value;$('auto').setAttribute('aria-pressed',auto)};
 $('slopes').onclick=()=>{const v=tm.uniforms.showSlope.value=1-tm.uniforms.showSlope.value;$('slopes').setAttribute('aria-pressed',!!v);$('key').hidden=!v};
 $('esc').onclick=()=>{leave();setPlay(false);u=uOf(iE+8);oy=op=0;zm=.8};
+$('biv').onclick=()=>{showB=!showB;$('biv').setAttribute('aria-pressed',showB)};
 $('all').onclick=()=>{setPlay(false);hero=true;oy=op=0;zm=1.5;$('stats').className='';$('me').hidden=true};
 let ac=null,wg=null;$('snd').onclick=()=>{if(!ac){ac=new AudioContext;const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let q=0;for(let i=0;i<d.length;i++){q=q*.97+(Math.random()*2-1)*.08;d[i]=q}const s=ac.createBufferSource();s.buffer=b;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=1.1;const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.11;lg.gain.value=230;l.connect(lg).connect(f.frequency);wg=ac.createGain();wg.gain.value=0;s.connect(f).connect(wg).connect(ac.destination);s.start();l.start();wg.on=false}wg.on=!wg.on;ac.resume();$('snd').setAttribute('aria-pressed',wg.on)};
 const sc=$('scene'),ptr=new Map;let pinch=0;
@@ -276,11 +285,11 @@ function frame(now){
  done.value=hero?1:idx(u)/N;fm.uniforms.t.value=G.time.value;fm.uniforms.o.value.copy(C.position);fm.uniforms.b.value=mix(.35,1,clamp((sp[1]+.15)/.25,0,1));
  R.clear();R.render(S,C);
  const w=sc.clientWidth,hh=sc.clientHeight,used=[],zr=(hero?$('intro'):$('stats')),zone=hero&&zr.className==='off'?null:[zr.offsetLeft,zr.offsetLeft+zr.offsetWidth,zr.offsetTop+zr.offsetHeight],capB=lastCap>=0?[$('cap').offsetLeft+$('cap').offsetWidth,$('cap').offsetTop-10]:null;
- for(const l of labs){v3.set(...l.p).project(C);const x=(v3.x+1)/2*w,y=(1-v3.y)/2*hh;let ok=v3.z<1&&x>50&&x<w-50&&y>46&&y<hh-10;
+ for(const l of labs){v3.set(...l.p).project(C);const x=(v3.x+1)/2*w,y=(1-v3.y)/2*hh;let ok=!(l.biv?!showB||hero&&zm<1.2:showB&&!hero&&(l.e.textContent.startsWith('Refuge')||l.e.textContent.startsWith('Lago')))&&v3.z<1&&x>50&&x<w-50&&y>46&&y<hh-10;
   if(ok){const dx=C.position.x-l.p[0],dy=C.position.y-l.p[1],dz=C.position.z-l.p[2];for(let k=1;k<40&&ok;k++){const f=(k/40)**1.5;if(alt(l.p[0]+dx*f,l.p[2]+dz*f)>l.p[1]+dy*f+.01)ok=false}}
   if(ok&&zone&&x+70>zone[0]&&x-70<zone[1]&&y-40<zone[2])ok=false;
   if(ok&&capB&&x-60<capB[0]&&y>capB[1])ok=false;
-  if(ok&&used.some(q=>Math.abs(q[0]-x)<130&&Math.abs(q[1]-y)<38))ok=false;
+  if(ok&&used.some(q=>Math.abs(q[0]-x)<130&&Math.abs(q[1]-y)<(l.biv?52:38)))ok=false;
   if(ok)used.push([x,y]);l.e.style.display=ok?'':'none';if(ok)l.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}
  v3.set(me[0],me[1]+.01,me[2]).project(C);$('me').style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*hh}px)`;
  if(wg)wg.gain.setTargetAtTime(wg.on?.25+Math.max(0,me[1]-1.3)*.55:0,ac.currentTime,.4);
